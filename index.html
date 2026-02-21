@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Houdini Art | Procedural Logic</title>
+    <style>
+        :root { --accent: #ff9d00; --bg: #050505; }
+        body { margin: 0; background: var(--bg); color: white; font-family: 'Fira Code', monospace; overflow: hidden; }
+        
+        /* 覆盖层：Houdini 节点网络风格 */
+        #ui-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            border: 20px solid rgba(255, 255, 255, 0.02);
+            box-sizing: border-box;
+            background: 
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        .header {
+            position: absolute;
+            top: 40px; left: 40px;
+            pointer-events: auto;
+        }
+
+        h1 { font-weight: 300; font-size: 1.5rem; letter-spacing: 4px; margin: 0; }
+        .tag { color: var(--accent); font-size: 0.8rem; margin-top: 5px; opacity: 0.8; }
+
+        .footer {
+            position: absolute;
+            bottom: 40px; right: 40px;
+            text-align: right;
+            font-size: 0.7rem;
+            color: rgba(255,255,255,0.4);
+        }
+
+        canvas { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-overlay">
+        <div class="header">
+            <h1>HOUDINI_STUDIO_01</h1>
+            <div class="tag">// PROCEDURAL_GEOMETRY_VEX</div>
+        </div>
+        <div class="footer">
+            NODE_COUNT: 1,024<br>
+            RENDER_ENGINE: WEBGL_2.0<br>
+            © 2026 PROCEDURAL ARTIST
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        let scene, camera, renderer, points;
+        const particleCount = 5000;
+
+        function init() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.body.appendChild(renderer.domElement);
+
+            // 创建 Houdini 风格的粒子点阵
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount * 3; i++) {
+                positions[i] = (Math.random() - 0.5) * 10;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+            const material = new THREE.PointsMaterial({
+                color: 0xff9d00,
+                size: 0.015,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            points = new THREE.Points(geometry, material);
+            scene.add(points);
+
+            window.addEventListener('resize', onWindowResize, false);
+            animate();
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // 模拟 VEX 变形效果 (Math.sin 动画)
+            const positions = points.geometry.attributes.position.array;
+            const time = Date.now() * 0.001;
+
+            for (let i = 0; i < particleCount; i++) {
+                const ix = i * 3;
+                const iy = i * 3 + 1;
+                const iz = i * 3 + 2;
+
+                // 简单的波动算法，模仿 Houdini 的 Wave 变形
+                positions[iy] += Math.sin(time + positions[ix]) * 0.005;
+                positions[ix] += Math.cos(time + positions[iz]) * 0.002;
+            }
+            
+            points.geometry.attributes.position.needsUpdate = true;
+            points.rotation.y += 0.001;
+
+            renderer.render(scene, camera);
+        }
+
+        init();
+    </script>
+</body>
+</html>
